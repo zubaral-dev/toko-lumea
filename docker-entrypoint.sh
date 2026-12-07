@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -e
 
-# Configure Apache to listen on $PORT (default 7860 for Hugging Face Spaces)
+# Configure Apache to listen on $PORT (default 7860)
 PORT="${PORT:-7860}"
 sed -ri -e "s/Listen 80/Listen ${PORT}/g" /etc/apache2/ports.conf
 sed -ri -e "s/:80>/:${PORT}>/g" /etc/apache2/sites-available/000-default.conf
@@ -18,11 +18,6 @@ if [ -z "${APP_KEY}" ]; then
     export APP_KEY="base64:gRKLq9+J0HmWOULpp9HCOzupvXqtcTaaSiElk0z6FtY="
 fi
 
-# Ensure .env exists for artisan commands
-if [ ! -f /var/www/html/.env ]; then
-    touch /var/www/html/.env
-fi
-
 # Default to SQLite if no external DB is configured
 export DB_CONNECTION="${DB_CONNECTION:-sqlite}"
 if [ "${DB_CONNECTION}" = "sqlite" ]; then
@@ -33,6 +28,21 @@ if [ "${DB_CONNECTION}" = "sqlite" ]; then
     fi
 fi
 
+# Write runtime .env if missing so mod_php and artisan always share the exact same config
+if [ ! -f /var/www/html/.env ]; then
+    cat > /var/www/html/.env <<EOF
+APP_NAME="${APP_NAME}"
+APP_ENV=${APP_ENV}
+APP_KEY=${APP_KEY}
+APP_DEBUG=${APP_DEBUG}
+DB_CONNECTION=${DB_CONNECTION}
+DB_DATABASE=${DB_DATABASE:-}
+SESSION_DRIVER=${SESSION_DRIVER}
+CACHE_STORE=${CACHE_STORE}
+QUEUE_CONNECTION=${QUEUE_CONNECTION}
+EOF
+fi
+
 # Link public storage
 rm -rf /var/www/html/public/storage
 php artisan storage:link || cp -r /var/www/html/storage/app/public /var/www/html/public/storage
@@ -40,7 +50,7 @@ php artisan storage:link || cp -r /var/www/html/storage/app/public /var/www/html
 # Run migrations
 php artisan migrate --force
 
-# Seed catalog + default admin if products table is empty
+# Seed catalog if products table is empty
 PRODUCT_COUNT=$(php -r '
 require "vendor/autoload.php";
 $app = require "bootstrap/app.php";
@@ -50,20 +60,22 @@ try { echo App\Models\Product::count(); } catch (Throwable $e) { echo 0; }
 
 if [ "${PRODUCT_COUNT}" = "0" ]; then
     php artisan db:seed --class=ProductCatalogSeeder --force || true
-    php -r '
-    require "vendor/autoload.php";
-    $app = require "bootstrap/app.php";
-    $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
-    if (!App\Models\User::where("email", "admin@lumea.id")->exists()) {
-        App\Models\User::create([
-            "name" => "Admin LUMEA",
-            "email" => "admin@lumea.id",
-            "password" => bcrypt("admin123"),
-            "role" => "admin",
-        ]);
-    }
-    '
 fi
+
+# Always ensure default admin exists
+php -r '
+require "vendor/autoload.php";
+$app = require "bootstrap/app.php";
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+if (!App\Models\User::where("email", "admin@lumea.id")->exists()) {
+    App\Models\User::create([
+        "name" => "Admin LUMEA",
+        "email" => "admin@lumea.id",
+        "password" => bcrypt("admin123"),
+        "role" => "admin",
+    ]);
+}
+'
 
 php artisan config:clear
 php artisan route:clear
