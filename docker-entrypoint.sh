@@ -43,9 +43,10 @@ QUEUE_CONNECTION=${QUEUE_CONNECTION}
 EOF
 fi
 
-# Link public storage
+# Copy public storage directly so Apache serves all product/category images without symlink issues
 rm -rf /var/www/html/public/storage
-php artisan storage:link || cp -r /var/www/html/storage/app/public /var/www/html/public/storage
+cp -r /var/www/html/storage/app/public /var/www/html/public/storage
+chmod -R 755 /var/www/html/public/storage
 
 # Run migrations
 php artisan migrate --force

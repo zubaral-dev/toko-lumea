@@ -37,7 +37,7 @@ class ProductCatalogSeeder extends Seeder
                 'category_slug' => 'kalung',
                 'price' => 450000,
                 'stock' => 12,
-                'image' => 'products/kalung_aurora.jpg',
+                'image' => 'products/yX0NPHfXcJjl3vdcHgMnMYpiybo7NcxdK5UqGPmK.jpg',
                 'description' => 'Kalung liontin berlian dengan kilau keemasan hangat 18K, menghadirkan pesona elegan yang abadi untuk setiap penampilan istimewa.',
             ],
             [
@@ -163,7 +163,7 @@ class ProductCatalogSeeder extends Seeder
                 'category_slug' => 'gelang',
                 'price' => 230000,
                 'stock' => 17,
-                'image' => 'products/gelang_moon.jpg',
+                'image' => 'products/gelang_blossom.jpg',
                 'description' => 'Gelang serut perak 925 yang ukurannya dapat disesuaikan dengan mudah untuk lingkar pergelangan tangan mana pun.',
             ],
 
@@ -173,7 +173,7 @@ class ProductCatalogSeeder extends Seeder
                 'category_slug' => 'tas',
                 'price' => 520000,
                 'stock' => 5,
-                'image' => 'products/tas_clutch.jpg',
+                'image' => 'products/tas_box.jpg',
                 'description' => 'Clutch beludru hitam pekat dengan bingkai logam keemasan mewah, penyempurna gaun pesta malam Anda.',
             ],
             [
@@ -245,8 +245,8 @@ class ProductCatalogSeeder extends Seeder
             );
         // 4. Update Foto Kategori
         Category::where('slug', 'cincin')->update(['image' => 'products/cincin_royal.jpg']);
-        Category::where('slug', 'kalung')->update(['image' => 'products/kalung_aurora.jpg']);
-        Category::where('slug', 'tas')->update(['image' => 'products/tas_clutch.jpg']);
+        Category::where('slug', 'kalung')->update(['image' => 'products/yX0NPHfXcJjl3vdcHgMnMYpiybo7NcxdK5UqGPmK.jpg']);
+        Category::where('slug', 'tas')->update(['image' => 'products/tas_box.jpg']);
         Category::where('slug', 'anting')->update(['image' => 'products/anting_cascade.jpg']);
         Category::where('slug', 'gelang')->update(['image' => 'products/gelang_tennis.jpg']);
 
