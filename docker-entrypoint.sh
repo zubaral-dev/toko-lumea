@@ -1,23 +1,35 @@
 #!/usr/bin/env bash
 set -e
 
-# Configure Apache to listen on Render's $PORT (default 80)
-PORT="${PORT:-80}"
+# Configure Apache to listen on $PORT (default 7860 for Hugging Face Spaces)
+PORT="${PORT:-7860}"
 sed -ri -e "s/Listen 80/Listen ${PORT}/g" /etc/apache2/ports.conf
 sed -ri -e "s/:80>/:${PORT}>/g" /etc/apache2/sites-available/000-default.conf
+
+# Default production environment if not provided externally
+export APP_NAME="${APP_NAME:-LUMEA Accessories}"
+export APP_ENV="${APP_ENV:-production}"
+export APP_DEBUG="${APP_DEBUG:-false}"
+export SESSION_DRIVER="${SESSION_DRIVER:-file}"
+export CACHE_STORE="${CACHE_STORE:-file}"
+export QUEUE_CONNECTION="${QUEUE_CONNECTION:-sync}"
+
+if [ -z "${APP_KEY}" ]; then
+    export APP_KEY="base64:gRKLq9+J0HmWOULpp9HCOzupvXqtcTaaSiElk0z6FtY="
+fi
 
 # Ensure .env exists for artisan commands
 if [ ! -f /var/www/html/.env ]; then
     touch /var/www/html/.env
 fi
 
-# Default to SQLite if no external DB is configured (allows zero-cost boot on Render)
+# Default to SQLite if no external DB is configured
 export DB_CONNECTION="${DB_CONNECTION:-sqlite}"
 if [ "${DB_CONNECTION}" = "sqlite" ]; then
     export DB_DATABASE="${DB_DATABASE:-/var/www/html/database/database.sqlite}"
     if [ ! -f "${DB_DATABASE}" ]; then
         touch "${DB_DATABASE}"
-        chown www-data:www-data "${DB_DATABASE}"
+        chmod 666 "${DB_DATABASE}" || true
     fi
 fi
 
@@ -28,7 +40,7 @@ php artisan storage:link || cp -r /var/www/html/storage/app/public /var/www/html
 # Run migrations
 php artisan migrate --force
 
-# Seed catalog + default admin/user if products table is empty
+# Seed catalog + default admin if products table is empty
 PRODUCT_COUNT=$(php -r '
 require "vendor/autoload.php";
 $app = require "bootstrap/app.php";
@@ -53,7 +65,6 @@ if [ "${PRODUCT_COUNT}" = "0" ]; then
     '
 fi
 
-# Clear & warm Laravel caches
 php artisan config:clear
 php artisan route:clear
 php artisan view:clear

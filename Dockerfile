@@ -47,19 +47,20 @@ RUN composer install --no-dev --optimize-autoloader --no-interaction --prefer-di
 # Build frontend Vite assets and clean up node_modules
 RUN npm ci && npm run build && rm -rf node_modules
 
-# Prepare writable directories and entrypoint
+# Prepare writable directories and entrypoint (compatible with non-root UID 1000 on HF Spaces)
 RUN mkdir -p storage/framework/cache/data \
              storage/framework/sessions \
              storage/framework/views \
              storage/logs \
              bootstrap/cache \
              database \
-    && chown -R www-data:www-data storage bootstrap/cache database \
-    && chmod -R 775 storage bootstrap/cache
+             /var/run/apache2 \
+             /var/log/apache2 \
+    && chmod -R 777 storage bootstrap/cache database public /etc/apache2 /var/run/apache2 /var/log/apache2
 
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
-EXPOSE 80
+EXPOSE 7860
 
 ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
