@@ -1,0 +1,8 @@
+*
+!.gitignore
+!products/
+!products/**
+!categories/
+!categories/**
+!live_thumbnails/
+!live_thumbnails/**

@@ -1,0 +1,30 @@
+PERBAIKAN PROYEK LUMÉA / TOKO AKSESORIS
+
+File ini adalah versi perbaikan dari source ZIP yang dikirim. Database tidak dihapus dan migration tidak diubah.
+
+Langkah:
+1. Buat salinan/backup folder proyek lama terlebih dahulu.
+2. Ekstrak isi ZIP ini. Salin folder `toko-aksesoris` ke C:\laragon\www atau lokasi proyek kamu.
+3. Jangan menimpa file `.env` milikmu. ZIP ini tidak menyertakan `.env`.
+4. Buka terminal di folder proyek:
+   composer install
+   npm install
+   php artisan optimize:clear
+   php artisan storage:link
+5. Pastikan .env menggunakan database MySQL yang selama ini dipakai. Jangan jalankan migrate:fresh.
+6. Jalankan terminal pertama: php artisan serve
+7. Jalankan terminal kedua: npm run dev
+8. Buka http://127.0.0.1:8000
+
+Route admin:
+- /admin/dashboard
+- /admin/products
+- /admin/products/create
+
+PENTING:
+- Jangan jalankan `php artisan migrate:fresh` karena perintah itu menghapus seluruh tabel dan data.
+- Admin harus memiliki kolom users.role bernilai `admin`.
+- Registrasi publik selalu membuat akun role `user`.
+- CRUD produk sudah mencakup tambah, daftar, edit, update, dan hapus.
+- Checkout dan Midtrans belum diaktifkan; tombol checkout menjelaskan bahwa integrasi adalah tahap berikutnya.
+- Jika gambar produk tidak tampil, pastikan `php artisan storage:link` berhasil.
