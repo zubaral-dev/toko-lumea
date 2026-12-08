@@ -90,4 +90,15 @@ php artisan config:clear
 php artisan route:clear
 php artisan view:clear
 
+# Make sure exactly one Apache MPM (prefork, required by mod_php) is enabled.
+# Crashes with "AH00534: More than one MPM loaded" otherwise.
+a2dismod -f mpm_event mpm_worker >/dev/null 2>&1 || true
+a2enmod mpm_prefork >/dev/null 2>&1 || true
+if ! apache2ctl -t >/dev/null 2>&1; then
+    echo "Apache config test failed; MPM modules enabled:"
+    ls -l /etc/apache2/mods-enabled | grep -i mpm || true
+    grep -rniE "LoadModule +mpm_" /etc/apache2 2>/dev/null | head -20 || true
+    apache2ctl -t || true
+fi
+
 exec apache2-foreground
