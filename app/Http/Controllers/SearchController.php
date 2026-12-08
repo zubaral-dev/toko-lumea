@@ -10,9 +10,19 @@ class SearchController extends Controller
     {
         $query = trim($request->input('q', ''));
 
+        $terms = preg_split('/\s+/', mb_strtolower($query), -1, PREG_SPLIT_NO_EMPTY);
+
+        // Case-insensitive on every database (LIKE is case-sensitive on Postgres).
         $products = Product::with('category')
-            ->when($query !== '', function ($builder) use ($query) {
-                $builder->where('name', 'like', '%' . $query . '%');
+            ->when(! empty($terms), function ($builder) use ($terms) {
+                foreach ($terms as $term) {
+                    $like = '%' . addcslashes($term, '%_\\') . '%';
+                    $builder->where(function ($q) use ($like) {
+                        $q->whereRaw('LOWER(name) LIKE ?', [$like])
+                          ->orWhereRaw('LOWER(description) LIKE ?', [$like])
+                          ->orWhereHas('category', fn ($c) => $c->whereRaw('LOWER(name) LIKE ?', [$like]));
+                    });
+                }
             })
             ->latest()
             ->get();
