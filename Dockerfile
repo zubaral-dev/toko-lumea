@@ -41,6 +41,9 @@ WORKDIR /var/www/html
 # Copy project files
 COPY . .
 
+# Keep a copy of the bundled catalog images; a mounted volume at storage/app/public hides them
+RUN cp -a storage/app/public /opt/seed-public
+
 # Install PHP dependencies (production)
 RUN composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
 
