@@ -10,7 +10,7 @@ sed -ri -e "s/:80>/:${PORT}>/g" /etc/apache2/sites-available/000-default.conf
 export APP_NAME="${APP_NAME:-LUMEA Accessories}"
 export APP_ENV="${APP_ENV:-production}"
 export APP_DEBUG="${APP_DEBUG:-false}"
-export SESSION_DRIVER="${SESSION_DRIVER:-file}"
+export SESSION_DRIVER="${SESSION_DRIVER:-cookie}"
 export CACHE_STORE="${CACHE_STORE:-file}"
 export QUEUE_CONNECTION="${QUEUE_CONNECTION:-sync}"
 
