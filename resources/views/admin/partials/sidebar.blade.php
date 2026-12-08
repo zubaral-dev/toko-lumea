@@ -68,16 +68,6 @@
                 </span>
             </a>
 
-            <a href="{{ route('home') }}" target="_blank"
-               class="block rounded px-4 py-3 hover:bg-stone-800 transition text-stone-400 hover:text-white">
-                Lihat Website ↗
-            </a>
-
-            <a href="http://localhost/phpmyadmin" target="_blank"
-               class="flex items-center justify-between rounded px-4 py-3 hover:bg-stone-800 transition text-stone-400 hover:text-amber-300">
-                <span>Database (phpMyAdmin)</span>
-                <span class="text-xs font-mono">↗</span>
-            </a>
         </nav>
     </div>
 
