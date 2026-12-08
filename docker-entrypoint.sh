@@ -45,11 +45,19 @@ fi
 
 # Symlink public/storage -> storage/app/public so newly uploaded files are served immediately
 # (a one-time copy at boot left uploads made after startup returning 404)
+mkdir -p /var/www/html/storage/app/public
+cp -an /opt/seed-public/. /var/www/html/storage/app/public/ 2>/dev/null || true
+chmod -R 777 /var/www/html/storage/app/public 2>/dev/null || true
 rm -rf /var/www/html/public/storage
 php artisan storage:link --force
 
 # Run migrations
-php artisan migrate --force
+# Wait for the database (Postgres may still be starting) before migrating
+for i in $(seq 1 30); do
+    if php artisan migrate --force; then break; fi
+    echo "Database not ready, retrying ($i/30)..."
+    sleep 3
+done
 
 # Seed catalog if products table is empty
 PRODUCT_COUNT=$(php -r '
