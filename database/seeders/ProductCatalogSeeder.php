@@ -243,6 +243,8 @@ class ProductCatalogSeeder extends Seeder
                     'is_active' => true,
                 ]
             );
+        }
+
         // 4. Update Foto Kategori
         Category::where('slug', 'cincin')->update(['image' => 'products/cincin_royal.jpg']);
         Category::where('slug', 'kalung')->update(['image' => 'products/yX0NPHfXcJjl3vdcHgMnMYpiybo7NcxdK5UqGPmK.jpg']);
