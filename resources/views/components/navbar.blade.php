@@ -1,8 +1,8 @@
 <header class="sticky top-0 z-40 border-b border-stone-200 bg-[#f6f3ee]/95 backdrop-blur">
-    <nav class="mx-auto flex max-w-7xl items-center justify-between gap-5 px-5 py-4">
+    <nav class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:gap-5 sm:px-5 sm:py-4">
 
         {{-- Logo --}}
-        <a href="{{ route('home') }}" class="font-serif text-2xl tracking-[.18em]">LUMÉA</a>
+        <a href="{{ route('home') }}" class="font-serif text-xl tracking-[.14em] sm:text-2xl sm:tracking-[.18em]">LUMÉA</a>
 
         {{-- Nav Links --}}
         <div class="hidden md:flex items-center gap-6 text-[11px] uppercase tracking-[.12em]">
@@ -54,17 +54,17 @@
         </div>
 
         {{-- Cart + Auth --}}
-        <div class="flex items-center gap-3 text-xs">
+        <div class="flex items-center gap-2 text-xs sm:gap-3">
             <button type="button" onclick="openCart ? openCart() : null"
                     class="flex items-center gap-1 hover:text-amber-800 transition-colors">
-                🛒 Keranjang (<span id="cart-count">0</span>)
+                🛒 <span class="hidden sm:inline">Keranjang</span> (<span id="cart-count">0</span>)
             </button>
 
             @guest
                 <a href="{{ route('login') }}"
                    class="hidden sm:inline hover:text-amber-800 transition-colors uppercase tracking-wider">Login</a>
                 <a href="{{ route('register') }}"
-                   class="bg-stone-900 px-4 py-2 text-white hover:bg-amber-800 transition-colors uppercase tracking-wider">
+                   class="bg-stone-900 px-3 py-2 text-white hover:bg-amber-800 transition-colors uppercase tracking-wider sm:px-4">
                     Daftar
                 </a>
             @else
@@ -75,8 +75,12 @@
                     <button class="bg-stone-900 px-3 py-2 text-white hover:bg-amber-800 transition-colors">Keluar</button>
                 </form>
             @endguest
+            <button type="button" id="mobile-menu-btn" aria-label="Menu" class="ml-1 p-1 md:hidden">
+                <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
         </div>
     </nav>
+    @include('components.mobile-menu')
 </header>
 
 {{-- Cart Sidebar Modal (shared across all pages using this navbar) --}}
