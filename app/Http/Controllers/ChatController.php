@@ -25,16 +25,7 @@ class ChatController extends Controller
         $messages = ChatMessage::where('user_id', $user->id)
             ->orderBy('created_at', 'asc')
             ->get()
-            ->map(function ($msg) {
-                return [
-                    'id' => $msg->id,
-                    'is_admin' => (bool)$msg->is_admin,
-                    'message' => $msg->message ?? '',
-                    'attachment' => $msg->attachment ? asset('storage/' . $msg->attachment) : null,
-                    'time' => $msg->created_at->format('H:i'),
-                    'date' => $msg->created_at->format('d M Y'),
-                ];
-            });
+            ->map(fn ($msg) => $msg->toChatPayload());
 
         return response()->json([
             'authenticated' => true,
@@ -60,41 +51,29 @@ class ChatController extends Controller
 
         $request->validate([
             'message' => 'nullable|string|max:1000|required_without:attachment',
-            'attachment' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:4096',
+            'attachment' => ChatMessage::ATTACHMENT_RULE,
             'mode' => 'nullable|in:ai,admin',
         ]);
 
         $userMessage = trim((string)$request->input('message', ''));
         $mode = $request->input('mode', 'ai');
 
-        $attachmentPath = null;
-        if ($request->hasFile('attachment')) {
-            $attachmentPath = $request->file('attachment')->store('chat-attachments', 'public');
-        }
+        $upload = ChatMessage::storeUpload($request->file('attachment'));
+        $attachmentPath = $upload['attachment'];
 
         // Save user message
         $chat = ChatMessage::create([
             'user_id' => Auth::id(),
             'is_admin' => false,
             'message' => $userMessage !== '' ? $userMessage : null,
-            'attachment' => $attachmentPath,
-        ]);
-
-        $attachmentUrl = $attachmentPath ? asset('storage/' . $attachmentPath) : null;
+        ] + $upload);
 
         // If already in admin mode, do NOT auto-reply with bot so admin sees it as unread
         if ($mode === 'admin') {
             return response()->json([
                 'success' => true,
                 'mode' => 'admin',
-                'message' => [
-                    'id' => $chat->id,
-                    'is_admin' => false,
-                    'message' => $chat->message ?? '',
-                    'attachment' => $attachmentUrl,
-                    'time' => $chat->created_at->format('H:i'),
-                    'date' => $chat->created_at->format('d M Y'),
-                ],
+                'message' => $chat->toChatPayload(),
             ]);
         }
 
@@ -110,28 +89,14 @@ class ChatController extends Controller
             return response()->json([
                 'success' => true,
                 'switch_to_mode' => 'admin',
-                'message' => [
-                    'id' => $chat->id,
-                    'is_admin' => false,
-                    'message' => $chat->message ?? '',
-                    'attachment' => $attachmentUrl,
-                    'time' => $chat->created_at->format('H:i'),
-                    'date' => $chat->created_at->format('d M Y'),
-                ],
-                'bot_reply' => [
-                    'id' => $botMsg->id,
-                    'is_admin' => true,
-                    'message' => $botMsg->message,
-                    'attachment' => null,
-                    'time' => $botMsg->created_at->format('H:i'),
-                    'date' => $botMsg->created_at->format('d M Y'),
-                ],
+                'message' => $chat->toChatPayload(),
+                'bot_reply' => $botMsg->toChatPayload(),
             ]);
         }
 
         // Generate and save bot reply
         if ($attachmentPath && $userMessage === '') {
-            $botReply = "Terima kasih sudah mengirimkan foto! 📸\n\nJika foto ini terkait kendala pesanan, pengajuan retur, atau ingin dicek langsung oleh tim kami, silakan klik tombol '👩‍💼 Chat Admin' di atas agar diteruskan ke Admin LUMÉA.";
+            $botReply = "Terima kasih sudah mengirimkan lampiran! 📎\n\nJika lampiran ini terkait kendala pesanan, pengajuan retur, atau ingin dicek langsung oleh tim kami, silakan klik tombol '👩‍💼 Chat Admin' di atas agar diteruskan ke Admin LUMÉA.";
         } else {
             $botReply = $this->generateBotReply($userMessage, Auth::user());
         }
@@ -145,22 +110,8 @@ class ChatController extends Controller
         return response()->json([
             'success' => true,
             'mode' => 'ai',
-            'message' => [
-                'id' => $chat->id,
-                'is_admin' => false,
-                'message' => $chat->message ?? '',
-                'attachment' => $attachmentUrl,
-                'time' => $chat->created_at->format('H:i'),
-                'date' => $chat->created_at->format('d M Y'),
-            ],
-            'bot_reply' => [
-                'id' => $botMsg->id,
-                'is_admin' => true,
-                'message' => $botMsg->message,
-                'attachment' => null,
-                'time' => $botMsg->created_at->format('H:i'),
-                'date' => $botMsg->created_at->format('d M Y'),
-            ],
+            'message' => $chat->toChatPayload(),
+            'bot_reply' => $botMsg->toChatPayload(),
         ]);
     }
 

@@ -88,23 +88,24 @@
             <div id="chatAttachmentPreview" class="hidden px-3 py-2 bg-stone-50 border-t border-stone-200 shrink-0">
                 <div class="flex items-center justify-between gap-2 bg-white border border-stone-200 rounded-xl p-1.5">
                     <div class="flex items-center gap-2 min-w-0">
-                        <img id="chatAttachmentThumb" src="" alt="Preview" class="w-10 h-10 rounded-lg object-cover shrink-0 border border-stone-200">
+                        <img id="chatAttachmentThumb" src="" alt="Preview" class="hidden w-10 h-10 rounded-lg object-cover shrink-0 border border-stone-200">
+                        <span id="chatAttachmentIcon" class="hidden w-10 h-10 rounded-lg bg-stone-100 flex items-center justify-center text-lg shrink-0">📄</span>
                         <div class="min-w-0">
                             <p id="chatAttachmentName" class="text-[11px] font-semibold text-stone-700 truncate"></p>
                             <p class="text-[9px] text-stone-400">Siap dikirim bersama pesan</p>
                         </div>
                     </div>
-                    <button type="button" id="removeChatAttachment" class="text-stone-400 hover:text-red-600 px-2 py-1 text-sm font-bold" title="Hapus foto">&times;</button>
+                    <button type="button" id="removeChatAttachment" class="text-stone-400 hover:text-red-600 px-2 py-1 text-sm font-bold" title="Hapus lampiran">&times;</button>
                 </div>
             </div>
 
             <!-- INPUT BAR -->
             <div class="p-3 bg-white border-t border-stone-200 shrink-0">
                 <form id="userChatForm" class="flex items-center gap-2">
-                    <input type="file" id="userChatAttachment" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden">
+                    <input type="file" id="userChatAttachment" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip" class="hidden">
                     <button type="button"
                             id="userChatAttachBtn"
-                            title="Lampirkan foto"
+                            title="Lampirkan foto atau file"
                             class="rounded-xl border border-stone-300 bg-stone-50 p-2.5 text-stone-600 hover:bg-amber-50 hover:text-amber-800 hover:border-amber-300 transition shrink-0">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
@@ -181,20 +182,26 @@
             if (attachPreview) attachPreview.classList.add('hidden');
             if (attachThumb) attachThumb.src = '';
         };
+        const attachIcon = document.getElementById('chatAttachmentIcon');
 
         if (attachBtn && attachInput) {
             attachBtn.addEventListener('click', () => attachInput.click());
             attachInput.addEventListener('change', (e) => {
                 const file = e.target.files?.[0];
                 if (!file) return;
-                if (file.size > 4 * 1024 * 1024) {
-                    alert('Ukuran foto maksimal 4MB.');
+                if (file.size > 5 * 1024 * 1024) {
+                    alert('Ukuran file maksimal 5MB.');
                     clearAttachment();
                     return;
                 }
                 selectedFile = file;
                 if (attachName) attachName.textContent = file.name;
-                if (attachThumb) attachThumb.src = URL.createObjectURL(file);
+                const isImg = file.type.startsWith('image/');
+                if (attachThumb) {
+                    attachThumb.classList.toggle('hidden', !isImg);
+                    attachThumb.src = isImg ? URL.createObjectURL(file) : '';
+                }
+                if (attachIcon) attachIcon.classList.toggle('hidden', isImg);
                 if (attachPreview) attachPreview.classList.remove('hidden');
             });
         }
@@ -303,11 +310,14 @@
 
             let html = '';
             messages.forEach(msg => {
-                const attachmentHtml = msg.attachment
-                    ? `<a href="${escapeHtml(msg.attachment)}" target="_blank" class="block ${msg.message ? 'mb-2' : ''}">
-                           <img src="${escapeHtml(msg.attachment)}" alt="Lampiran" class="max-h-44 w-auto rounded-xl object-cover border border-black/10 hover:opacity-90 transition">
+                const gap = msg.message ? 'mb-2' : '';
+                const attachmentHtml = !msg.attachment ? '' : (msg.attachment_is_image
+                    ? `<a href="${escapeHtml(msg.attachment)}" target="_blank" class="block ${gap}">
+                           <img src="${escapeHtml(msg.attachment)}" alt="Lampiran" class="max-h-44 max-w-full w-auto rounded-xl object-cover border border-black/10 hover:opacity-90 transition">
                        </a>`
-                    : '';
+                    : `<a href="${escapeHtml(msg.attachment)}" target="_blank" download="${escapeHtml(msg.attachment_name || '')}" class="flex items-center gap-2 rounded-xl bg-black/10 px-3 py-2 ${gap}">
+                           <span>📄</span><span class="truncate underline">${escapeHtml(msg.attachment_name || 'Lampiran')}</span>
+                       </a>`);
                 const textHtml = msg.message ? `<div>${formatMessage(msg.message)}</div>` : '';
 
                 if (msg.is_admin) {

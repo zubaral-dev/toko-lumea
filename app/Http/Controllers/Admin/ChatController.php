@@ -45,16 +45,7 @@ class ChatController extends Controller
         $messages = ChatMessage::where('user_id', $customer->id)
             ->orderBy('created_at', 'asc')
             ->get()
-            ->map(function ($msg) {
-                return [
-                    'id' => $msg->id,
-                    'is_admin' => (bool)$msg->is_admin,
-                    'message' => $msg->message ?? '',
-                    'attachment' => $msg->attachment ? asset('storage/' . $msg->attachment) : null,
-                    'time' => $msg->created_at->format('H:i'),
-                    'date' => $msg->created_at->format('d M Y'),
-                ];
-            });
+            ->map(fn ($msg) => $msg->toChatPayload());
 
         return response()->json([
             'customer' => [
@@ -73,24 +64,21 @@ class ChatController extends Controller
     public function reply(Request $request, User $customer)
     {
         $request->validate([
-            'message' => 'required|string|max:1000',
+            'message' => 'nullable|string|max:1000|required_without:attachment',
+            'attachment' => ChatMessage::ATTACHMENT_RULE,
         ]);
+
+        $text = trim((string) $request->input('message', ''));
 
         $chat = ChatMessage::create([
             'user_id' => $customer->id,
             'is_admin' => true,
-            'message' => trim($request->input('message')),
-        ]);
+            'message' => $text !== '' ? $text : null,
+        ] + ChatMessage::storeUpload($request->file('attachment')));
 
         return response()->json([
             'success' => true,
-            'message' => [
-                'id' => $chat->id,
-                'is_admin' => true,
-                'message' => $chat->message,
-                'time' => $chat->created_at->format('H:i'),
-                'date' => $chat->created_at->format('d M Y'),
-            ],
+            'message' => $chat->toChatPayload(),
         ]);
     }
 
@@ -106,7 +94,7 @@ class ChatController extends Controller
                 'id' => $c->id,
                 'name' => $c->name,
                 'email' => $c->email,
-                'last_message' => $c->last_message?->message,
+                'last_message' => $c->last_message?->message ?: ($c->last_message?->attachment ? '📎 Lampiran' : null),
                 'last_message_is_admin' => (bool)$c->last_message?->is_admin,
                 'last_message_time' => $c->last_message ? $c->last_message->created_at->diffForHumans() : null,
                 'unread' => $c->last_message && !$c->last_message->is_admin,
