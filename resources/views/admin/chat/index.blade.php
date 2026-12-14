@@ -129,11 +129,7 @@
                                 <div class="flex justify-end items-end gap-2">
                                     <div class="max-w-md">
                                         <div class="bg-amber-800 text-white rounded-2xl rounded-br-none p-3.5 shadow-xs text-xs leading-relaxed">
-                                            @if ($msg->attachment)
-                                                <a href="{{ asset('storage/' . $msg->attachment) }}" target="_blank" class="block {{ $msg->message ? 'mb-2' : '' }}">
-                                                    <img src="{{ asset('storage/' . $msg->attachment) }}" alt="Lampiran" class="max-h-52 rounded-xl object-cover">
-                                                </a>
-                                            @endif
+                                            <x-chat-attachment :msg="$msg" />
                                             {{ $msg->message }}
                                         </div>
                                         <div class="flex justify-end items-center gap-1 mt-1 text-[10px] text-stone-400">
@@ -149,11 +145,7 @@
                                     </div>
                                     <div class="max-w-md">
                                         <div class="bg-white border border-stone-200 text-stone-800 rounded-2xl rounded-bl-none p-3.5 shadow-xs text-xs leading-relaxed">
-                                            @if ($msg->attachment)
-                                                <a href="{{ asset('storage/' . $msg->attachment) }}" target="_blank" class="block {{ $msg->message ? 'mb-2' : '' }}">
-                                                    <img src="{{ asset('storage/' . $msg->attachment) }}" alt="Lampiran" class="max-h-52 rounded-xl object-cover">
-                                                </a>
-                                            @endif
+                                            <x-chat-attachment :msg="$msg" />
                                             {{ $msg->message }}
                                         </div>
                                         <div class="flex items-center gap-1 mt-1 text-[10px] text-stone-400">
@@ -173,12 +165,21 @@
 
                     <!-- Input Bar Balasan -->
                     <div class="p-4 border-t border-stone-200 bg-white shrink-0">
+                        <div id="replyAttachmentPreview" class="hidden mb-2 flex items-center justify-between gap-2 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-xs">
+                            <span id="replyAttachmentName" class="truncate text-stone-700"></span>
+                            <button type="button" id="replyAttachmentRemove" class="text-stone-400 hover:text-red-600 font-bold px-1" title="Hapus lampiran">&times;</button>
+                        </div>
                         <form id="adminReplyForm" class="flex items-center gap-2">
+                            <input type="file" id="replyAttachment" class="hidden"
+                                   accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip">
+                            <button type="button" id="replyAttachBtn" title="Lampirkan foto atau file"
+                                    class="rounded-lg border border-stone-300 bg-stone-50 p-3 text-stone-600 hover:bg-amber-50 hover:text-amber-800 transition shrink-0">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg>
+                            </button>
                             <input type="text"
                                    id="replyInput"
                                    placeholder="Ketik balasan untuk {{ $selectedCustomer->name }}..."
                                    autocomplete="off"
-                                   required
                                    class="flex-1 rounded-lg border border-stone-300 p-3 text-xs outline-none focus:border-amber-700 bg-stone-50 focus:bg-white transition">
                             
                             <button type="submit"
@@ -217,6 +218,31 @@
         const replyInput = document.getElementById('replyInput');
         const replyBtn = document.getElementById('replyBtn');
         const customerSearch = document.getElementById('customerSearch');
+        const attachInput = document.getElementById('replyAttachment');
+        const attachBtn = document.getElementById('replyAttachBtn');
+        const attachPreview = document.getElementById('replyAttachmentPreview');
+        const attachName = document.getElementById('replyAttachmentName');
+        let selectedFile = null;
+
+        const clearAttachment = () => {
+            selectedFile = null;
+            attachInput.value = '';
+            attachPreview.classList.add('hidden');
+        };
+        attachBtn.addEventListener('click', () => attachInput.click());
+        document.getElementById('replyAttachmentRemove').addEventListener('click', clearAttachment);
+        attachInput.addEventListener('change', (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            if (file.size > 5 * 1024 * 1024) {
+                alert('Ukuran file maksimal 5MB.');
+                clearAttachment();
+                return;
+            }
+            selectedFile = file;
+            attachName.textContent = '📎 ' + file.name;
+            attachPreview.classList.remove('hidden');
+        });
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
 
         // Scroll to bottom helper
@@ -252,11 +278,7 @@
 
             let html = '';
             messages.forEach(msg => {
-                const attachmentHtml = msg.attachment
-                    ? `<a href="${escapeHtml(msg.attachment)}" target="_blank" class="block ${msg.message ? 'mb-2' : ''}">
-                           <img src="${escapeHtml(msg.attachment)}" alt="Lampiran" class="max-h-52 rounded-xl object-cover border border-black/10">
-                       </a>`
-                    : '';
+                const attachmentHtml = attachmentMarkup(msg);
                 const textHtml = msg.message ? `<div>${escapeHtml(msg.message)}</div>` : '';
 
                 if (msg.is_admin) {
@@ -305,6 +327,19 @@
             return div.innerHTML;
         };
 
+        function attachmentMarkup(msg) {
+            if (!msg.attachment) return '';
+            const gap = msg.message ? 'mb-2' : '';
+            if (msg.attachment_is_image) {
+                return `<a href="${escapeHtml(msg.attachment)}" target="_blank" class="block ${gap}">
+                    <img src="${escapeHtml(msg.attachment)}" alt="Lampiran" class="max-h-52 max-w-full rounded-xl object-cover border border-black/10">
+                </a>`;
+            }
+            return `<a href="${escapeHtml(msg.attachment)}" target="_blank" download="${escapeHtml(msg.attachment_name || '')}" class="flex items-center gap-2 rounded-xl bg-black/10 px-3 py-2 ${gap}">
+                <span>📄</span><span class="truncate underline">${escapeHtml(msg.attachment_name || 'Lampiran')}</span>
+            </a>`;
+        }
+
         // Poll messages every 3 seconds
         const fetchMessages = () => {
             fetch(`/admin/chat/${selectedCustomerId}/messages`)
@@ -323,7 +358,7 @@
         replyForm.addEventListener('submit', function (e) {
             e.preventDefault();
             const text = replyInput.value.trim();
-            if (!text) return;
+            if (!text && !selectedFile) return;
 
             replyBtn.disabled = true;
             replyBtn.classList.add('opacity-70');
@@ -331,11 +366,15 @@
             fetch(`/admin/chat/${selectedCustomerId}/reply`, {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'application/json',
                     'X-CSRF-TOKEN': csrfToken,
                     'Accept': 'application/json',
                 },
-                body: JSON.stringify({ message: text })
+                body: (() => {
+                    const fd = new FormData();
+                    if (text) fd.append('message', text);
+                    if (selectedFile) fd.append('attachment', selectedFile);
+                    return fd;
+                })()
             })
             .then(res => res.json())
             .then(data => {
@@ -343,7 +382,10 @@
                 replyBtn.classList.remove('opacity-70');
                 if (data.success) {
                     replyInput.value = '';
+                    clearAttachment();
                     fetchMessages();
+                } else if (data.message || data.errors) {
+                    alert(Object.values(data.errors || {}).flat()[0] || data.message);
                 }
             })
             .catch(err => {
